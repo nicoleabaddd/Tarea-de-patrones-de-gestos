@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comentarios - NUI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .contenedor {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            font-size: 13px;
+            color: #7f8c8d;
+        }
+
+        /* Estilos del comentario */
+        .comentario {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #e0e0e0;
+            position: relative;
+            transition: all 0.2s ease;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .comentario.presionando {
+            background: #f9f9f9;
+            transform: scale(0.98);
+        }
+
+        /* Barra de progreso del long press */
+        .barra-longpress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: #3498db;
+            width: 0%;
+            transition: width 0.1s linear;
+            border-radius: 0 0 0 8px;
+        }
+
+        .usuario {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #b2e2f2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .info-usuario {
+            flex: 1;
+        }
+
+        .nombre {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 15px;
+        }
+
+        .tiempo {
+            font-size: 12px;
+            color: #95a5a6;
+        }
+
+        .texto-comentario {
+            color: #34495e;
+            line-height: 1.5;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        /* Botón de like */
+        .acciones {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .boton-like {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #7f8c8d;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .icono-corazon {
+            font-size: 20px;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .boton-like.liked {
+            color: #e74c3c;
+        }
+
+        .boton-like.liked .icono-corazon {
+            transform: scale(1.2);
+        }
+
+        /* Animación del doble tap */
+        @keyframes pulso-like {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4); }
+            100% { transform: scale(1); }
+        }
+
+        .comentario.animando-like {
+            animation: flash-bg 0.3s ease;
+        }
+
+        @keyframes flash-bg {
+            0%, 100% { background: white; }
+            50% { background: #ffe6e6; }
+        }
+
+        /* Menú contextual */
+        .menu-contextual {
+            position: fixed;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            padding: 8px;
+            min-width: 180px;
+            opacity: 0;
+            transform: scale(0.8) translateY(-10px);
+            pointer-events: none;
+            transition: all 0.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 1000;
+        }
+
+        .menu-contextual.visible {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: all;
+        }
+
+        .opcion-menu {
+            padding: 12px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            font-size: 14px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .opcion-menu:hover {
+            background: #f5f5f5;
+        }
+
+        .opcion-menu.reportar {
+            color: #e74c3c;
+        }
+
+        .icono-opcion {
+            font-size: 16px;
+        }
+
+        /* Overlay para cerrar el menú */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            display: none;
+            z-index: 999;
+        }
+
+        .overlay.activo {
+            display: block;
+        }
+
+        /* Instrucciones */
+        .instrucciones {
+            background: #c5c6c8;
+            color: rgb(56, 54, 54);
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .instrucciones strong {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <div class="header">
+            <h1>💬 Comentarios</h1>
+            <p>Prueba los gestos táctiles</p>
+        </div>
+
+        <div class="instrucciones">
+            <strong>📱Cómo usar:</strong>
+             <strong>Doble tap</strong> en un comentario para dar like<br>
+             <strong>Mantén presionado</strong> para ver más opciones
+        </div>
+
+        <!-- Comentario 1 -->
+        <div class="comentario" data-id="1">
+            <div class="barra-longpress"></div>
+            <div class="usuario">
+                <div class="avatar">M</div>
+                <div class="info-usuario">
+                    <div class="nombre">María Castillo</div>
+                    <div class="tiempo">Hace 2 horas</div>
+                </div>
+            </div>
+            <div class="texto-comentario">
+                Me encanta cómo quedó el proyecto final! La interfaz se siente muy natural y fluida. Buen trabajo equipo 👏
+            </div>
+            <div class="acciones">
+                <div class="boton-like">
+                    <span class="icono-corazon">♡</span>
+                    <span class="contador-likes">12</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comentario 2 -->
+        <div class="comentario" data-id="2">
+            <div class="barra-longpress"></div>
+            <div class="usuario">
+                <div class="avatar" style="background: #fabfb7;">J</div>
+                <div class="info-usuario">
+                    <div class="nombre">Alejandro González</div>
+                    <div class="tiempo">Hace 5 horas</div>
+                </div>
+            </div>
+            <div class="texto-comentario">
+                ¿Alguien más tuvo problemas con la detección de gestos en dispositivos Android? Me gustaría saber si hay alguna solución
+            </div>
+            <div class="acciones">
+                <div class="boton-like">
+                    <span class="icono-corazon">♡</span>
+                    <span class="contador-likes">8</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comentario 3 -->
+        <div class="comentario" data-id="3">
+            <div class="barra-longpress"></div>
+            <div class="usuario">
+                <div class="avatar" style="background: #b0f2c2;">A</div>
+                <div class="info-usuario">
+                    <div class="nombre">Carlos Cabrera</div>
+                    <div class="tiempo">Hace 1 día</div>
+                </div>
+            </div>
+            <div class="texto-comentario">
+                La retroalimentación háptica hace toda la diferencia. Es increíble cómo pequeños detalles mejoran la experiencia del usuario.
+            </div>
+            <div class="acciones">
+                <div class="boton-like">
+                    <span class="icono-corazon">♡</span>
+                    <span class="contador-likes">25</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menú contextual -->
+    <div class="menu-contextual" id="menuContextual">
+        <div class="opcion-menu" data-accion="responder">
+            <span class="icono-opcion">💬</span>
+            Responder
+        </div>
+        <div class="opcion-menu" data-accion="editar">
+            <span class="icono-opcion">✏️</span>
+            Editar comentario
+        </div>
+        <div class="opcion-menu reportar" data-accion="reportar">
+            <span class="icono-opcion">⚠️</span>
+            Reportar
+        </div>
+    </div>
+
+    <!-- Overlay para cerrar menú -->
+    <div class="overlay" id="overlay"></div>
+
+    <script>
+        // Variables globales
+        const comentarios = document.querySelectorAll('.comentario');
+        const menuContextual = document.getElementById('menuContextual');
+        const overlay = document.getElementById('overlay');
+        
+        // Variables para detectar gestos
+        let tiempoTap = 0;
+        let timeoutLongPress = null;
+        let comentarioActual = null;
+        let progresoBarra = null;
+
+        // Inicializar gestos en cada comentario
+        comentarios.forEach(comentario => {
+            let yaLikeado = false;
+            const botonLike = comentario.querySelector('.boton-like');
+            const contadorLikes = comentario.querySelector('.contador-likes');
+            const iconoCorazon = comentario.querySelector('.icono-corazon');
+            const barraLongpress = comentario.querySelector('.barra-longpress');
+            let likesOriginales = parseInt(contadorLikes.textContent);
+
+            // DOUBLE TAP - Dar like
+            comentario.addEventListener('click', (e) => {
+                const ahora = Date.now();
+                const diferencia = ahora - tiempoTap;
+
+                // Si el tap es dentro de 300ms, es doble tap
+                if (diferencia < 300 && diferencia > 0) {
+                    // Cancelar el long press si está activo
+                    clearTimeout(timeoutLongPress);
+                    barraLongpress.style.width = '0%';
+                    comentario.classList.remove('presionando');
+
+                    // Toggle del like
+                    if (!yaLikeado) {
+                        // Dar like
+                        yaLikeado = true;
+                        botonLike.classList.add('liked');
+                        iconoCorazon.textContent = '♥';
+                        contadorLikes.textContent = likesOriginales + 1;
+                        
+                        // Animación flash
+                        comentario.classList.add('animando-like');
+                        iconoCorazon.style.animation = 'pulso-like 0.4s ease';
+                        
+                        setTimeout(() => {
+                            comentario.classList.remove('animando-like');
+                            iconoCorazon.style.animation = '';
+                        }, 400);
+
+                        // Simular vibración háptica
+                        if (navigator.vibrate) {
+                            navigator.vibrate(50);
+                        }
+                    } else {
+                        // Quitar like
+                        yaLikeado = false;
+                        botonLike.classList.remove('liked');
+                        iconoCorazon.textContent = '♡';
+                        contadorLikes.textContent = likesOriginales;
+                    }
+
+                    tiempoTap = 0; // Resetear
+                } else {
+                    tiempoTap = ahora;
+                }
+            });
+
+            // LONG PRESS - Menú contextual
+            comentario.addEventListener('mousedown', iniciarLongPress);
+            comentario.addEventListener('touchstart', iniciarLongPress);
+            
+            comentario.addEventListener('mouseup', cancelarLongPress);
+            comentario.addEventListener('touchend', cancelarLongPress);
+            comentario.addEventListener('touchcancel', cancelarLongPress);
+            comentario.addEventListener('mouseleave', cancelarLongPress);
+
+            function iniciarLongPress(e) {
+                comentarioActual = comentario;
+                comentario.classList.add('presionando');
+                
+                // Iniciar barra de progreso
+                let progreso = 0;
+                progresoBarra = setInterval(() => {
+                    progreso += 2;
+                    barraLongpress.style.width = progreso + '%';
+                }, 10);
+
+                // Detectar long press después de 500ms
+                timeoutLongPress = setTimeout(() => {
+                    mostrarMenu(e);
+                    barraLongpress.style.width = '0%';
+                    comentario.classList.remove('presionando');
+                    clearInterval(progresoBarra);
+                    
+                    // Vibración háptica más fuerte
+                    if (navigator.vibrate) {
+                        navigator.vibrate([30, 50, 30]);
+                    }
+                }, 500);
+            }
+
+            function cancelarLongPress() {
+                clearTimeout(timeoutLongPress);
+                clearInterval(progresoBarra);
+                barraLongpress.style.width = '0%';
+                comentario.classList.remove('presionando');
+            }
+        });
+
+        // Mostrar menú contextual
+        function mostrarMenu(e) {
+            const x = e.clientX || e.touches[0].clientX;
+            const y = e.clientY || e.touches[0].clientY;
+
+            menuContextual.style.left = x + 'px';
+            menuContextual.style.top = y + 'px';
+            menuContextual.classList.add('visible');
+            overlay.classList.add('activo');
+        }
+
+        // Cerrar menú contextual
+        function cerrarMenu() {
+            menuContextual.classList.remove('visible');
+            overlay.classList.remove('activo');
+        }
+
+        overlay.addEventListener('click', cerrarMenu);
+
+        // Acciones del menú
+        document.querySelectorAll('.opcion-menu').forEach(opcion => {
+            opcion.addEventListener('click', () => {
+                const accion = opcion.getAttribute('data-accion');
+                
+                // Aquí irían las acciones reales
+                switch(accion) {
+                    case 'responder':
+                        alert('Abriendo caja de respuesta...');
+                        break;
+                    case 'editar':
+                        alert('Editando comentario...');
+                        break;
+                    case 'reportar':
+                        alert('Reportando comentario...');
+                        break;
+                }
+                
+                cerrarMenu();
+            });
+        });
+    </script>
+</body>
+</html>
